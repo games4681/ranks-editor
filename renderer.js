@@ -1,7 +1,7 @@
 // Eight independent pixel-art silhouettes. All coordinates are native texture pixels.
 function render(c,r,t=0){
  const has=k=>Array.isArray(r.anim)?r.anim.includes(k):r.anim===k;
- const s=r.style, auto={ribbon:[2,1,1,0],bubble:[1,2,1,1],ornate:[2,1,1,1],metal:[1,2,1,1],medal:[2,2,1,1],arcade:[2,2,1,1],jewel:[2,2,1,1],scroll:[2,2,1,1]};
+ const s=r.style, auto={ribbon:[2,1,1,0],bubble:[1,2,1,1],ornate:[2,1,1,1],metal:[1,2,1,1],medal:[2,2,1,1],arcade:[2,2,1,1],jewel:[2,2,1,1],scroll:[2,2,1,1],slantdark:[2,1,1,1],slantgloss:[2,1,1,1],energy:[2,2,1,1]};
  let [sx,sy,spacing,outline]=auto[s]; if(r.font!==packs[s][1]){[sx,sy]=({wide:[2,1],tech:[2,1],thin:[1,2],block:[2,2]})[r.font]||[sx,sy]}
  const letters=[...r.name.toUpperCase()].map(ch=>(glyphs[ch]||digits[ch]||glyphs['-']).split('/'));
  const tw=letters.reduce((n,g)=>n+g[0].length*sx+spacing*2,0)-spacing*2;
@@ -21,7 +21,14 @@ function render(c,r,t=0){
  function rail(u,v,w,col){R(u,v,w,3,black);R(u+1,v+1,w-2,1,col);R(u+2,v+1,Math.max(1,w/3),1,white)}
  function corner(u,v,flipX,flipY,col){for(let [dx,dy,ww,hh] of [[0,0,7,2],[0,0,2,7],[2,2,3,1],[2,2,1,3]])R(u+(flipX?-dx-ww:dx),v+(flipY?-dy-hh:dy),ww,hh,col)}
  let g=G(L,5,W,23), edge=r.border||a, trim=r.border||b;
- if(s==='ribbon'){
+ if(s==='slantdark'||s==='slantgloss'){
+  const sl=(u,v,w,h,col)=>P([[u+9,v],[u+w,v],[u+w-9,v+h],[u,v+h]],col);
+  sl(L,4,W,24,black);sl(L+2,6,W-4,20,edge);sl(L+4,8,W-8,16,s==='slantdark'?'#34343a':g);sl(L+5,9,W-10,6,'#ffffff38');sl(L+5,19,W-10,4,'#0006');
+  for(let u of [L+12,E-24]){P([[u,8],[u+7,8],[u-1,23],[u-8,23]],'#ffffff44');R(u,7,9,1,trim);R(u-6,24,9,1,trim)}
+  if(s==='slantdark'){for(let u of [L+12,E-15]){spark(u,15,trim);R(u-5,21,9,1,edge)}}else{R(L+12,7,W-24,1,'#ffffff99');R(L+6,25,W-22,1,trim)}
+ }else if(s==='energy'){
+  R(L,5,W,22,black);R(L+1,6,W-2,20,edge);R(L+3,8,W-5,16,g);R(L+4,9,W-7,3,'#ffffff55');R(L+4,21,W-7,3,'#0006');R(L+4,6,W-7,1,trim);R(L+4,25,W-7,1,trim);R(L+5,15,W-10,2,'#ffffffaa');R(L+7,16,W-14,1,white);
+ }else if(s==='ribbon'){
   function flag(u,v,w,h,col){P([[u,v],[u+w-7,v],[u+w-7,v+2],[u+w-3,v+2],[u+w-3,v+5],[u+w,v+5],[u+w,v+h-5],[u+w-3,v+h-5],[u+w-3,v+h-2],[u+w-7,v+h-2],[u+w-7,v+h],[u,v+h],[u+7,v+h-7],[u+7,v+7]],col)}
   flag(L,5,W,22,black);flag(L+1,6,W-2,20,edge);flag(L+2,7,W-4,18,g);R(L+10,8,W-19,2,'#ffffffbb');R(L+10,23,W-19,2,'#ffffff88');R(L+11,11,2,10,'#ffffffbb');R(L+13,18,W-23,4,'#0004');
  }else if(s==='bubble'){
@@ -43,14 +50,16 @@ function render(c,r,t=0){
  }
  if(has('shine')||has('pulse')){x.save();x.globalCompositeOperation='source-atop';if(has('shine')){let q=L-20+t*(W+40);P([[q,0],[q+5,0],[q+25,32],[q+20,32]],'#ffffff66')}if(has('pulse')) R(L,0,W,32,`rgba(255,255,255,${.1*(1+Math.sin(t*6.283))})`);x.restore()}
  if(r.ico!=='none'){
-  if(s==='bubble'||s==='medal'){circle(1,1,30,black);circle(3,3,26,edge);circle(5,5,22,g);if(s==='bubble')for(let u of [4,26])for(let v of [5,26])spark(u,v);else{rail(10,1,12,b);rail(10,28,12,b)}}
+  if(s==='energy'){cut(2,4,28,24,3,black);R(4,7,24,18,edge);R(7,10,15,12,'#211b24');R(23,5,4,22,trim);R(25,8,2,16,black)}else if(s==='slantdark'||s==='slantgloss'){P([[9,4],[31,4],[23,28],[1,28]],black);P([[10,6],[28,6],[21,26],[4,26]],g)}else if(s==='bubble'||s==='medal'){circle(1,1,30,black);circle(3,3,26,edge);circle(5,5,22,g);if(s==='bubble')for(let u of [4,26])for(let v of [5,26])spark(u,v);else{rail(10,1,12,b);rail(10,28,12,b)}}
   else if(s!=='ribbon'&&s!=='scroll'){R(2,3,27,26,black);R(4,5,23,22,g);R(5,6,21,1,white);if(['metal','ornate','jewel'].includes(s))for(let u of [2,29])for(let v of [3,29])corner(u,v,u===29,v===29,s==='metal'?'#a6a0a6':b)}
   if(r.ico==='custom'&&r.custom)x.drawImage(r.custom,5,5,21,22);else drawIcon(x,r.ico,5,5);
  }
  let px=L+Math.floor((W-tw)/2),py=Math.floor((H-7*sy)/2),pixels=[];
- letters.forEach((g,i)=>{let offset=has('move')?Math.round(2*Math.sin(2*Math.PI*(t-i/6))):0;g.forEach((line,j)=>[...line].forEach((v,k)=>{if(v==='1')pixels.push([px+k*sx,py+j*sy+offset,j])}));px+=g[0].length*sx+spacing*2});
- for(let [u,v,j] of pixels){if(s==='ribbon')R(u+1,v+1,sx,sy,'#15311b');else{R(u-1,v-1,sx+2,sy+3,black);if(s==='ornate')R(u,v+2,sx,sy,b)}}
- for(let [u,v,j] of pixels)R(u,v,sx,sy,s==='ribbon'?r.fg:j>=5?'#b9bac4':j===4?'#e2e1e7':r.fg);
+ letters.forEach((g,i)=>{let offset=has('move')?Math.round(2*Math.sin(2*Math.PI*(t-i/6))):0;g.forEach((line,j)=>[...line].forEach((v,k)=>{if(v==='1')pixels.push([px+k*sx+((s==='slantdark'||s==='slantgloss')?Math.round((3-j)*0.65):0),py+j*sy+offset,j])}));px+=g[0].length*sx+spacing*2});
+ const flash=has('flash')?Math.max(0,1-Math.abs(t-.5)*4):0; const cover=flash>.65?1:flash; const visible=pixels.filter(([u])=>!has('flash')||u>L+W*cover);
+ for(let [u,v,j] of visible){if(s==='ribbon')R(u+1,v+1,sx,sy,'#15311b');else{R(u-1,v-1,sx+2,sy+3,black);if(s==='ornate')R(u,v+2,sx,sy,b)}}
+ for(let [u,v,j] of visible)R(u,v,sx,sy,s==='ribbon'?r.fg:j>=5?'#b9bac4':j===4?'#e2e1e7':r.fg);
+ if(flash>0){x.save();x.globalCompositeOperation='source-atop';let w=Math.min(W,Math.ceil(W*cover));R(L,9,w,14,`rgba(255,255,255,${flash*.45})`);R(L,14,w,4,`rgba(255,255,255,${Math.min(1,flash*1.5)})`);R(L,16,w,1,white);x.restore()}
 }
 const digits={'0':'01110/11011/11011/11011/11011/11011/01110','1':'010/110/010/010/010/010/111','2':'11110/00011/00011/01110/11000/11000/11111','3':'11110/00011/00011/01110/00011/00011/11110','4':'11011/11011/11011/11111/00011/00011/00011','5':'11111/11000/11000/11110/00011/00011/11110','6':'01111/11000/11000/11110/11011/11011/01110','7':'11111/00011/00011/00110/01100/01100/01100','8':'01110/11011/11011/01110/11011/11011/01110','9':'01110/11011/11011/01111/00011/00011/11110','.':'0/0/0/0/0/1/1'};
 const sprites={crown:['.........','Y...Y...Y','YY.YYY.YY','YGYGGGYGY','YYYYYYYYY','.YGYGYGY.','.YYYYYYY.','.OOOOOOO.','.........'],star:['....Y....','....Y....','...YYY...','YYYYYYYYY','.YYYYYYY.','..YYYYY..','..YY.YY..','.Y.....Y.','.........'],diamond:['...CCC...','..CWWCC..','.CWWCCCC.','CCCCCCCCC','.CCCCCCC.','..CCCCC..','...CCC...','....C....','.........'],heart:['.........','.RR...RR.','RRRR.RRRR','RRRRRRRRR','RRRRRRRRR','.RRRRRRR.','..RRRRR..','...RRR...','....R....'],sword:['......CCW','.....CCWC','....CCWC.','...CCWC..','..CCWC...','Y.CWC....','.YYC.....','OY.Y.....','O........'],axe:['...CCCC..','..CWWCCC.','..CCCCCC.','...CCCC..','...O.....','..O......','.O.......','O........','.........'],book:['.GGGGGGG.','.GWWWWGG.','.GWCCWGG.','.GWWWWGG.','.GGGGGGG.','.GGGGGGG.','.OWWWWWO.','.OOOOOOO.','.........'],play:['RRRRRRRRR','RRRRRRRRR','RRRWRRRRR','RRRWWRRRR','RRRWWWRRR','RRRWWRRRR','RRRWRRRRR','RRRRRRRRR','RRRRRRRRR'],bolt:['....YYY..','...YYY...','..YYY....','.YYYYYYY.','....YYY..','...YYY...','..YYY....','.YY......','.........'],fire:['....R....','...RR.R..','..RORRR..','..ROORR..','.ROYOORR.','.ROY YOR.','.ROYYORR.','..RRRRR..','.........'],shield:['GGGGGGGGG','GCCCCCCCG','GCCWWWCCG','GCCCCCCCG','GCCCCCCCG','.GCCCCCG.','..GCCCG..','...GCG...','....G....'],moon:['...YYY...','..YY.....','.YY......','.YY......','.YY......','.YY......','..YY.....','...YYYY..','.........'],flower:['...PPP...','...PPP...','.PPPYPPP.','.PPYYYPP.','...PPP...','....G....','..G.G....','...GG....','....G....'],coin:['..YYYYY..','.YOOOOOY.','YOOYYYOOY','YOYYOYYOY','YOYYOYYOY','YOOYYYOOY','.YOOOOOY.','..YYYYY..','.........'],skull:['..WWWWW..','.WWWWWWW.','WWWWWWWWW','WW.WWW.WW','WW.WWW.WW','.WWWWWWW.','..W.W.W..','..WWWWW..','.........']};
