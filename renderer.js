@@ -47,8 +47,8 @@ function render(c,r,t=0){
   else if(s!=='ribbon'&&s!=='scroll'){R(2,3,27,26,black);R(4,5,23,22,g);R(5,6,21,1,white);if(['metal','ornate','jewel'].includes(s))for(let u of [2,29])for(let v of [3,29])corner(u,v,u===29,v===29,s==='metal'?'#a6a0a6':b)}
   if(r.ico==='custom'&&r.custom)x.drawImage(r.custom,5,5,21,22);else drawIcon(x,r.ico,5,5);
  }
- let px=L+Math.floor((W-tw)/2)+(has('move')?Math.round(4*Math.sin(t*2*Math.PI)):0),py=Math.floor((H-7*sy)/2),pixels=[];
- letters.forEach(g=>{g.forEach((line,j)=>[...line].forEach((v,k)=>{if(v==='1')pixels.push([px+k*sx,py+j*sy,j])}));px+=g[0].length*sx+spacing*2});
+ let px=L+Math.floor((W-tw)/2),py=Math.floor((H-7*sy)/2),pixels=[];
+ letters.forEach((g,i)=>{let offset=has('move')?Math.round(2*Math.sin(2*Math.PI*(t-i/6))):0;g.forEach((line,j)=>[...line].forEach((v,k)=>{if(v==='1')pixels.push([px+k*sx,py+j*sy+offset,j])}));px+=g[0].length*sx+spacing*2});
  for(let [u,v,j] of pixels){if(s==='ribbon')R(u+1,v+1,sx,sy,'#15311b');else{R(u-1,v-1,sx+2,sy+3,black);if(s==='ornate')R(u,v+2,sx,sy,b)}}
  for(let [u,v,j] of pixels)R(u,v,sx,sy,s==='ribbon'?r.fg:j>=5?'#b9bac4':j===4?'#e2e1e7':r.fg);
 }
