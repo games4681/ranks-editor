@@ -22,7 +22,7 @@ function render(c,r,t=0){
  function corner(u,v,flipX,flipY,col){for(let [dx,dy,ww,hh] of [[0,0,7,2],[0,0,2,7],[2,2,3,1],[2,2,1,3]])R(u+(flipX?-dx-ww:dx),v+(flipY?-dy-hh:dy),ww,hh,col)}
  let g=G(L,5,W,23), edge=r.border||a, trim=r.border||b;
  if(s==='slantdark'||s==='slantgloss'){
-  const sl=(u,v,w,h,col)=>P([[u+9,v],[u+w,v],[u+w-9,v+h],[u,v+h]],col);
+  const sl=(u,v,w,h,col)=>cut(u,v,w,h,2,col);
   sl(L,4,W,24,black);sl(L+2,6,W-4,20,edge);sl(L+4,8,W-8,16,s==='slantdark'?'#34343a':g);sl(L+5,9,W-10,6,'#ffffff38');sl(L+5,19,W-10,4,'#0006');
   for(let u of [L+12,E-24]){P([[u,8],[u+7,8],[u-1,23],[u-8,23]],'#ffffff44');R(u,7,9,1,trim);R(u-6,24,9,1,trim)}
   if(s==='slantdark'){for(let u of [L+12,E-15]){spark(u,15,trim);R(u-5,21,9,1,edge)}}else{R(L+12,7,W-24,1,'#ffffff99');R(L+6,25,W-22,1,trim)}
@@ -50,12 +50,12 @@ function render(c,r,t=0){
  }
  if(has('shine')||has('pulse')){x.save();x.globalCompositeOperation='source-atop';if(has('shine')){let q=L-20+t*(W+40);P([[q,0],[q+5,0],[q+25,32],[q+20,32]],'#ffffff66')}if(has('pulse')) R(L,0,W,32,`rgba(255,255,255,${.1*(1+Math.sin(t*6.283))})`);x.restore()}
  if(r.ico!=='none'){
-  if(s==='energy'){cut(2,4,28,24,3,black);R(4,7,24,18,edge);R(7,10,15,12,'#211b24');R(23,5,4,22,trim);R(25,8,2,16,black)}else if(s==='slantdark'||s==='slantgloss'){P([[9,4],[31,4],[23,28],[1,28]],black);P([[10,6],[28,6],[21,26],[4,26]],g)}else if(s==='bubble'||s==='medal'){circle(1,1,30,black);circle(3,3,26,edge);circle(5,5,22,g);if(s==='bubble')for(let u of [4,26])for(let v of [5,26])spark(u,v);else{rail(10,1,12,b);rail(10,28,12,b)}}
+  if(s==='energy'){cut(2,4,28,24,3,black);R(4,7,24,18,edge);R(7,10,15,12,'#211b24');R(23,5,4,22,trim);R(25,8,2,16,black)}else if(s==='slantdark'||s==='slantgloss'){cut(1,4,30,24,2,black);cut(3,6,26,20,1,edge);cut(5,8,22,16,1,g)}else if(s==='bubble'||s==='medal'){circle(1,1,30,black);circle(3,3,26,edge);circle(5,5,22,g);if(s==='bubble')for(let u of [4,26])for(let v of [5,26])spark(u,v);else{rail(10,1,12,b);rail(10,28,12,b)}}
   else if(s!=='ribbon'&&s!=='scroll'){R(2,3,27,26,black);R(4,5,23,22,g);R(5,6,21,1,white);if(['metal','ornate','jewel'].includes(s))for(let u of [2,29])for(let v of [3,29])corner(u,v,u===29,v===29,s==='metal'?'#a6a0a6':b)}
   if(r.ico==='custom'&&r.custom)x.drawImage(r.custom,5,5,21,22);else drawIcon(x,r.ico,5,5);
  }
  let px=L+Math.floor((W-tw)/2),py=Math.floor((H-7*sy)/2),pixels=[];
- letters.forEach((g,i)=>{let offset=has('move')?Math.round(2*Math.sin(2*Math.PI*(t-i/6))):0;g.forEach((line,j)=>[...line].forEach((v,k)=>{if(v==='1')pixels.push([px+k*sx+((s==='slantdark'||s==='slantgloss')?Math.round((3-j)*0.65):0),py+j*sy+offset,j])}));px+=g[0].length*sx+spacing*2});
+ letters.forEach((g,i)=>{let offset=has('move')?Math.round(2*Math.sin(2*Math.PI*(t-i/6))):0;g.forEach((line,j)=>[...line].forEach((v,k)=>{if(v==='1')pixels.push([px+k*sx,py+j*sy+offset,j])}));px+=g[0].length*sx+spacing*2});
  const flash=has('flash')?Math.max(0,1-Math.abs(t-.5)*4):0; const cover=flash>.65?1:flash; const visible=pixels.filter(([u])=>!has('flash')||u>L+W*cover);
  for(let [u,v,j] of visible){if(s==='ribbon')R(u+1,v+1,sx,sy,'#15311b');else{R(u-1,v-1,sx+2,sy+3,black);if(s==='ornate')R(u,v+2,sx,sy,b)}}
  for(let [u,v,j] of visible)R(u,v,sx,sy,s==='ribbon'?r.fg:j>=5?'#b9bac4':j===4?'#e2e1e7':r.fg);
