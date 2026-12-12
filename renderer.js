@@ -9,11 +9,11 @@ function rankVisualText(value){
 // Eight independent pixel-art silhouettes. All coordinates are native texture pixels.
 function render(c,r,t=0){
  const has=k=>Array.isArray(r.anim)?r.anim.includes(k):r.anim===k;
- const s=r.style, auto={ribbon:[2,1,1,0],bubble:[1,2,1,1],ornate:[2,1,1,1],metal:[1,2,1,1],medal:[2,2,1,1],arcade:[2,2,1,1],jewel:[2,2,1,1],scroll:[2,2,1,1],slantdark:[2,1,1,1],slantgloss:[2,1,1,1],energy:[2,2,1,1]};
+ const s=r.style==='slantdark'?'slantgloss':r.style, auto={ribbon:[2,1,1,0],bubble:[1,2,1,1],ornate:[2,1,1,1],metal:[1,2,1,1],medal:[2,2,1,1],arcade:[2,2,1,1],jewel:[2,2,1,1],scroll:[2,2,1,1],slantdark:[2,1,1,1],slantgloss:[2,1,1,1],energy:[2,2,1,1],royalglass:[2,3,1,1],crystalcrown:[2,1,1,0]};
  let [sx,sy,spacing,outline]=auto[s]; if(r.font!==packs[s][1]){[sx,sy]=({wide:[2,1],tech:[2,1],thin:[1,2],block:[2,2]})[r.font]||[sx,sy]}
  const letters=rankVisualText(r.name).map(ch=>(hebrewGlyphs[ch]||glyphs[ch]||digits[ch]||(ch===' '?'000/000/000/000/000/000/000':glyphs['-'])).split('/'));
  const tw=letters.reduce((n,g)=>n+g[0].length*sx+spacing*2,0)-spacing*2;
- const H=32, L=r.ico==='none'?2:32, W=Math.max(76,tw+24+Math.round(r.pad/2)), E=L+W;
+ const H=32, L=r.ico==='none'?2:32, W=Math.max(76,tw+(s==='crystalcrown'?36:24)+Math.round(r.pad/2)), E=L+W;
  c.width=E+3;c.height=H; const x=c.getContext('2d');x.imageSmoothingEnabled=false;
  let a=r.a,b=r.b;if(has('rainbow')){a=`hsl(${t*360},85%,42%)`;b=`hsl(${t*360+75},90%,66%)`}
  const black='#100d13', white='#fff9e9';
@@ -29,7 +29,12 @@ function render(c,r,t=0){
  function rail(u,v,w,col){R(u,v,w,3,black);R(u+1,v+1,w-2,1,col);R(u+2,v+1,Math.max(1,w/3),1,white)}
  function corner(u,v,flipX,flipY,col){for(let [dx,dy,ww,hh] of [[0,0,7,2],[0,0,2,7],[2,2,3,1],[2,2,1,3]])R(u+(flipX?-dx-ww:dx),v+(flipY?-dy-hh:dy),ww,hh,col)}
  let g=G(L,5,W,23), edge=r.border||a, trim=r.border||b;
- if(s==='slantdark'||s==='slantgloss'){
+ if(s==='royalglass'){
+  let u=2,w=E-2, gold=r.border||'#e9bc55';cut(u,1,w,30,4,black);cut(u+1,2,w-2,28,3,gold);cut(u+3,4,w-6,24,2,'#67451e');cut(u+4,5,w-8,22,2,g);R(u+6,6,w-12,1,'#fff1b1');R(u+6,7,w-12,6,'#ffffff32');R(u+6,23,w-12,3,'#0006');R(u+6,27,w-12,1,'#fff1b1');if(L>2){R(L-3,6,2,20,gold);R(L-1,6,1,20,'#0007')}for(let q of [3,E-2]){R(q-2,14,4,4,gold);R(q-1,15,2,2,white)}
+ }else if(s==='crystalcrown'){
+  let u=L+2,w=W-4;function gem(cx,top,base,half){let pts=[[cx,top],[cx+half,top+half],[cx+half,base-3],[cx,base],[cx-half,base-3],[cx-half,top+half]];P(pts,white);P([[cx,top+2],[cx+half-1,top+half],[cx+half-1,base-4],[cx,base-1],[cx-half+1,base-4],[cx-half+1,top+half]],a);P([[cx,top+2],[cx,base-2],[cx-half+1,base-4],[cx-half+1,top+half]],b);R(cx-1,top+half,1,base-top-half-3,'#ffffff99')}
+  for(let [q,y,h] of [[L+W/2-9,5,4],[L+W/2,0,7],[L+W/2+9,5,4]])gem(Math.round(q),y,22,h);cut(u,10,w,20,3,white);cut(u+1,11,w-2,18,2,black);R(u+3,12,w-6,16,b);R(u+5,14,w-10,12,a);R(u+6,15,w-12,10,b);for(let q of [L+9,E-9]){P([[q-9,10],[q+9,10],[q+5,20],[q+9,28],[q-9,28],[q-5,20]],white);gem(q,4,31,7)}
+ }else if(s==='slantdark'||s==='slantgloss'){
   const sl=(u,v,w,h,col)=>cut(u,v,w,h,2,col);
   sl(L,4,W,24,black);sl(L+2,6,W-4,20,edge);sl(L+4,8,W-8,16,s==='slantdark'?'#34343a':g);sl(L+5,9,W-10,6,'#ffffff38');sl(L+5,19,W-10,4,'#0006');
   for(let u of [L+12,E-24]){P([[u,8],[u+7,8],[u-1,23],[u-8,23]],'#ffffff44');R(u,7,9,1,trim);R(u-6,24,9,1,trim)}
@@ -59,14 +64,14 @@ function render(c,r,t=0){
  if(has('shine')||has('pulse')){x.save();x.globalCompositeOperation='source-atop';if(has('shine')){let q=L-20+t*(W+40);P([[q,0],[q+5,0],[q+25,32],[q+20,32]],'#ffffff66')}if(has('pulse')) R(L,0,W,32,`rgba(255,255,255,${.1*(1+Math.sin(t*6.283))})`);x.restore()}
  if(r.ico!=='none'){
   if(s==='energy'){cut(2,4,28,24,3,black);R(4,7,24,18,edge);R(7,10,15,12,'#211b24');R(23,5,4,22,trim);R(25,8,2,16,black)}else if(s==='slantdark'||s==='slantgloss'){cut(1,4,30,24,2,black);cut(3,6,26,20,1,edge);cut(5,8,22,16,1,g)}else if(s==='bubble'||s==='medal'){circle(1,1,30,black);circle(3,3,26,edge);circle(5,5,22,g);if(s==='bubble')for(let u of [4,26])for(let v of [5,26])spark(u,v);else{rail(10,1,12,b);rail(10,28,12,b)}}
-  else if(s!=='ribbon'&&s!=='scroll'){R(2,3,27,26,black);R(4,5,23,22,g);R(5,6,21,1,white);if(['metal','ornate','jewel'].includes(s))for(let u of [2,29])for(let v of [3,29])corner(u,v,u===29,v===29,s==='metal'?'#a6a0a6':b)}
+  else if(s!=='ribbon'&&s!=='scroll'&&s!=='royalglass'){R(2,3,27,26,black);R(4,5,23,22,g);R(5,6,21,1,white);if(['metal','ornate','jewel'].includes(s))for(let u of [2,29])for(let v of [3,29])corner(u,v,u===29,v===29,s==='metal'?'#a6a0a6':b)}
   if(r.ico==='custom'&&r.custom)x.drawImage(r.custom,5,5,21,22);else drawIcon(x,r.ico,5,5);
  }
- let px=L+Math.floor((W-tw)/2),py=Math.floor((H-7*sy)/2),pixels=[];
+ let px=L+Math.floor((W-tw)/2),py=s==='crystalcrown'?17:Math.floor((H-7*sy)/2),pixels=[];
  letters.forEach((g,i)=>{let offset=has('move')?Math.round(2*Math.sin(2*Math.PI*(t-(/[א-ת]/.test(r.name)?letters.length-1-i:i)/6))):0;g.forEach((line,j)=>[...line].forEach((v,k)=>{if(v==='1')pixels.push([px+k*sx,py+j*sy+offset,j])}));px+=g[0].length*sx+spacing*2});
  const flash=has('flash')?Math.max(0,1-Math.abs(t-.5)*4):0; const cover=flash>.65?1:flash; const visible=pixels.filter(([u])=>!has('flash')||u>L+W*cover);
- for(let [u,v,j] of visible){if(s==='ribbon')R(u+1,v+1,sx,sy,'#15311b');else{R(u-1,v-1,sx+2,sy+3,black);if(s==='ornate')R(u,v+2,sx,sy,b)}}
- for(let [u,v,j] of visible)R(u,v,sx,sy,s==='ribbon'?r.fg:j>=5?'#b9bac4':j===4?'#e2e1e7':r.fg);
+ for(let [u,v,j] of visible){if(s==='crystalcrown')R(u+1,v+1,sx,sy,'#ffffff55');else if(s==='ribbon')R(u+1,v+1,sx,sy,'#15311b');else{R(u-1,v-1,sx+2,sy+3,black);if(s==='ornate')R(u,v+2,sx,sy,b)}}
+ for(let [u,v,j] of visible)R(u,v,sx,sy,s==='crystalcrown'?(r.fg==='#ffffff'?'#241c38':r.fg):s==='ribbon'?r.fg:j>=5?'#b9bac4':j===4?'#e2e1e7':r.fg);
  if(flash>0){x.save();x.globalCompositeOperation='source-atop';let w=Math.min(W,Math.ceil(W*cover));R(L,9,w,14,`rgba(255,255,255,${flash*.45})`);R(L,14,w,4,`rgba(255,255,255,${Math.min(1,flash*1.5)})`);R(L,16,w,1,white);x.restore()}
 }
 const digits={'0':'01110/11011/11011/11011/11011/11011/01110','1':'010/110/010/010/010/010/111','2':'11110/00011/00011/01110/11000/11000/11111','3':'11110/00011/00011/01110/00011/00011/11110','4':'11011/11011/11011/11111/00011/00011/00011','5':'11111/11000/11000/11110/00011/00011/11110','6':'01111/11000/11000/11110/11011/11011/01110','7':'11111/00011/00011/00110/01100/01100/01100','8':'01110/11011/11011/01110/11011/11011/01110','9':'01110/11011/11011/01111/00011/00011/11110','.':'0/0/0/0/0/1/1'};
