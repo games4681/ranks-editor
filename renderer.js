@@ -1,9 +1,17 @@
+const hebrewGlyphs={"א": "10001/11001/01010/00100/01010/10011/10001", "ב": "11110/00010/00010/00010/00010/00010/11111", "ג": "00110/00010/00010/00010/00110/01010/10011", "ד": "11111/00010/00010/00010/00010/00010/00010", "ה": "11111/00001/00001/10001/10001/10001/10001", "ו": "011/001/001/001/001/001/001", "ז": "111/010/010/010/010/010/010", "ח": "11111/10001/10001/10001/10001/10001/10001", "ט": "10010/10001/10001/10001/10001/10001/01110", "י": "011/001/001/000/000/000/000", "כ": "11110/00001/00001/00001/00001/00001/11110", "ך": "11111/00001/00001/00001/00001/00001/00001", "ל": "10000/10000/11111/00001/00010/00100/01000", "מ": "10110/11001/10001/10001/10001/10001/10111", "ם": "11111/10001/10001/10001/10001/10001/11111", "נ": "00110/00010/00010/00010/00010/00010/11110", "ן": "011/001/001/001/001/001/001", "ס": "11111/10001/10001/10001/10001/10001/01110", "ע": "10001/10001/01001/01001/00110/00100/11000", "פ": "11111/10001/11001/00001/00001/00001/11110", "ף": "11111/10001/11001/00001/00001/00001/00001", "צ": "10001/10001/01010/00100/00010/00001/11111", "ץ": "10001/10001/01010/00100/00010/00010/00010", "ק": "11111/00001/10001/10010/10000/10000/10000", "ר": "11110/00001/00001/00001/00001/00001/00001", "ש": "10101/10101/10101/10101/10101/10001/01110", "ת": "01111/01001/01001/01001/01001/01001/11001"};
+// Visual ordering for unpointed Hebrew and mixed Latin/numeric runs.
+function rankVisualText(value){
+ const str=value.normalize('NFC').replace(/[\u0591-\u05BD\u05BF-\u05C7]/g,'').toUpperCase();
+ const rtl=/[א-ת]/.test(str); if(!rtl)return [...str];
+ const runs=str.match(/[א-ת]+|[A-Z0-9]+(?:[.+-][A-Z0-9]+)*|[^א-תA-Z0-9]+/g)||[];
+ return runs.reverse().flatMap(run=>/[א-ת]/.test(run)?[...run].reverse():[...run]);
+}
 // Eight independent pixel-art silhouettes. All coordinates are native texture pixels.
 function render(c,r,t=0){
  const has=k=>Array.isArray(r.anim)?r.anim.includes(k):r.anim===k;
  const s=r.style, auto={ribbon:[2,1,1,0],bubble:[1,2,1,1],ornate:[2,1,1,1],metal:[1,2,1,1],medal:[2,2,1,1],arcade:[2,2,1,1],jewel:[2,2,1,1],scroll:[2,2,1,1],slantdark:[2,1,1,1],slantgloss:[2,1,1,1],energy:[2,2,1,1]};
  let [sx,sy,spacing,outline]=auto[s]; if(r.font!==packs[s][1]){[sx,sy]=({wide:[2,1],tech:[2,1],thin:[1,2],block:[2,2]})[r.font]||[sx,sy]}
- const letters=[...r.name.toUpperCase()].map(ch=>(glyphs[ch]||digits[ch]||glyphs['-']).split('/'));
+ const letters=rankVisualText(r.name).map(ch=>(hebrewGlyphs[ch]||glyphs[ch]||digits[ch]||(ch===' '?'000/000/000/000/000/000/000':glyphs['-'])).split('/'));
  const tw=letters.reduce((n,g)=>n+g[0].length*sx+spacing*2,0)-spacing*2;
  const H=32, L=r.ico==='none'?2:32, W=Math.max(76,tw+24+Math.round(r.pad/2)), E=L+W;
  c.width=E+3;c.height=H; const x=c.getContext('2d');x.imageSmoothingEnabled=false;
@@ -55,7 +63,7 @@ function render(c,r,t=0){
   if(r.ico==='custom'&&r.custom)x.drawImage(r.custom,5,5,21,22);else drawIcon(x,r.ico,5,5);
  }
  let px=L+Math.floor((W-tw)/2),py=Math.floor((H-7*sy)/2),pixels=[];
- letters.forEach((g,i)=>{let offset=has('move')?Math.round(2*Math.sin(2*Math.PI*(t-i/6))):0;g.forEach((line,j)=>[...line].forEach((v,k)=>{if(v==='1')pixels.push([px+k*sx,py+j*sy+offset,j])}));px+=g[0].length*sx+spacing*2});
+ letters.forEach((g,i)=>{let offset=has('move')?Math.round(2*Math.sin(2*Math.PI*(t-(/[א-ת]/.test(r.name)?letters.length-1-i:i)/6))):0;g.forEach((line,j)=>[...line].forEach((v,k)=>{if(v==='1')pixels.push([px+k*sx,py+j*sy+offset,j])}));px+=g[0].length*sx+spacing*2});
  const flash=has('flash')?Math.max(0,1-Math.abs(t-.5)*4):0; const cover=flash>.65?1:flash; const visible=pixels.filter(([u])=>!has('flash')||u>L+W*cover);
  for(let [u,v,j] of visible){if(s==='ribbon')R(u+1,v+1,sx,sy,'#15311b');else{R(u-1,v-1,sx+2,sy+3,black);if(s==='ornate')R(u,v+2,sx,sy,b)}}
  for(let [u,v,j] of visible)R(u,v,sx,sy,s==='ribbon'?r.fg:j>=5?'#b9bac4':j===4?'#e2e1e7':r.fg);
