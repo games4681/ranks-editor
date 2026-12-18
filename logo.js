@@ -1,6 +1,7 @@
 // Original procedural logo artwork; no external assets or fonts.
 const studioLogoSpecs={halloween:[8,11,-0.12,0.1,12,"#51204e","#ff9c36"],christmas:[8,10,0.08,-0.1,12,"#7b242b","#ef6258"],jungle:[7,10,0.12,0.08,12,'#173b10','#91e64b'],city:[8,12,0.22,0,8,'#142b46','#70dfff'],castle:[8,11,0,0.12,14,'#49434a','#d3c4a7'],map:[7,8,-0.12,0.16,5,'#704522','#f4d398'],characters:[9,10,0.05,-0.10,15,'#164b68','#40e9e5'],royal:[7,13,0,0.18,11,'#80500c','#ffda56'],nether:[9,10,-0.18,0,13,'#3c1020','#ff6932'],frozen:[7,13,0.13,-0.08,9,'#205d87','#b8f8ff'],galaxy:[9,8,0.25,0.12,10,'#30206a','#b39bff']};
 function studioLogoPalette(theme) {
+ if(theme==='blockcraft')return {face:'#55d924',depth:'#285c10'};
  const spec=studioLogoSpecs[theme]||studioLogoSpecs.jungle;
  return {face:spec[6],depth:spec[5]};
 }
@@ -33,4 +34,115 @@ function studioLogo(ctx, title, sub, theme, face, accent, opts={}) {
  if(dual){faceArt(color,letterMasks[0]);faceArt(opts.face2,letterMasks[1]);}else faceArt(color,mask);
  }
  if(opts.large)line(title,94,opts.maxWidth||590,164);else line(title,sub?91:113,570,sub?118:155);line(sub,169,420,57,true);ctx.drawImage(cv,0,0);
+}
+
+// Clean voxel-inspired lettering: original bitmap geometry, tinted face and
+// separately customizable extrusion. No image, external font or background.
+const blockLogoGlyphs={
+ A:'011110/110011/110011/111111/110011/110011/110011',
+ B:'111110/110011/110011/111110/110011/110011/111110',
+ C:'011111/110000/110000/110000/110000/110000/011111',
+ D:'111110/110011/110011/110011/110011/110011/111110',
+ E:'111111/110000/110000/111110/110000/110000/111111',
+ F:'111111/110000/110000/111110/110000/110000/110000',
+ G:'011111/110000/110000/110111/110011/110011/011111',
+ H:'110011/110011/110011/111111/110011/110011/110011',
+ I:'11/11/11/11/11/11/11', J:'000111/000011/000011/000011/110011/110011/011110',
+ K:'110011/110110/111100/111000/111100/110110/110011',
+ L:'110000/110000/110000/110000/110000/110000/111111',
+ M:'1100011/1110111/1111111/1101011/1100011/1100011/1100011',
+ N:'110011/111011/111011/110111/110111/110011/110011',
+ O:'011110/110011/110011/110011/110011/110011/011110',
+ P:'111110/110011/110011/111110/110000/110000/110000',
+ Q:'011110/110011/110011/110011/110011/110111/011111',
+ R:'111110/110011/110011/111110/111100/110110/110011',
+ S:'011111/110000/110000/011110/000011/000011/111110',
+ T:'111111/001100/001100/001100/001100/001100/001100',
+ U:'110011/110011/110011/110011/110011/110011/011110',
+ V:'110011/110011/110011/110011/110011/011110/001100',
+ W:'1100011/1100011/1100011/1101011/1111111/1110111/1100011',
+ X:'110011/110011/011110/001100/011110/110011/110011',
+ Y:'110011/110011/011110/001100/001100/001100/001100',
+ Z:'111111/000011/000110/001100/011000/110000/111111',
+ '0':'011110/110011/110011/110011/110011/110011/011110',
+ '1':'0110/1110/0110/0110/0110/0110/1111',
+ '2':'011110/110011/000011/000110/011000/110000/111111',
+ '3':'111110/000011/000011/011110/000011/000011/111110',
+ '4':'110011/110011/110011/111111/000011/000011/000011',
+ '5':'111111/110000/110000/111110/000011/000011/111110',
+ '6':'011111/110000/110000/111110/110011/110011/011110',
+ '7':'111111/000011/000110/001100/001100/011000/011000',
+ '8':'011110/110011/110011/011110/110011/110011/011110',
+ '9':'011110/110011/110011/011111/000011/000011/111110',
+ '.':'00/00/00/00/00/11/11', '_':'000000/000000/000000/000000/000000/111111/111111',
+ '-':'00000/00000/00000/11111/11111/00000/00000',
+ ' ':'000/000/000/000/000/000/000'
+};
+function studioBlockLogo(ctx,title,face,depthColor,opts={}){
+ const W=640,H=240;
+ const color=(v,fallback)=>/^#[\da-f]{6}$/i.test(v||'')?v:fallback;
+ face=color(face,'#55d924');depthColor=color(depthColor,'#285c10');
+ const face2=color(opts.face2,face),split=!!opts.split;
+ const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+ const canvas=()=>{let a=document.createElement('canvas');a.width=W;a.height=H;return a;};
+ const visual=String(title||'SERVER').trim().toUpperCase()||'SERVER';
+ const chars=typeof rankVisualText==='function'?rankVisualText(visual):Array.from(visual);
+ const glyphsFor=chars.map(ch=>{const raw=blockLogoGlyphs[ch]||(typeof hebrewGlyphs!=='undefined'&&hebrewGlyphs[ch])||(typeof glyphs!=='undefined'&&glyphs[ch]);return {ch,rows:raw?raw.split('/'):null};});
+ const widths=glyphsFor.map(g=>g.rows?g.rows[0].length:5);
+ const gap=.8,total=widths.reduce((a,b)=>a+b,0)+Math.max(0,chars.length-1)*gap;
+ const depthSetting=Math.max(.4,Math.min(1.8,Number(opts.depth)||1));
+ const hasSub=!!opts.hasSubtitle,maxH=hasSub?156:190;
+ // A tight horizontal fit and steep vertical units produce bulky, tall letters.
+ const u=Math.min(574/(total+1.4),maxH/(9.25+2.05*depthSetting),17);
+ const vy=u*1.29,faceH=Math.round(7*vy),dep=Math.max(2,Math.round(u*2.05*depthSetting));
+ const shear=faceH*.125,dx=Math.round(dep*.14);
+ const centerY=hasSub?91:120,y0=Math.round(centerY-(faceH+dep)/2);
+ const x0=(W-total*u)/2;
+ const whole=canvas(),parts=split?[canvas(),canvas()]:[whole];
+ const full=whole.getContext('2d');full.fillStyle='#fff';
+ const partCtx=parts.map(a=>{const c=a.getContext('2d');c.fillStyle='#fff';return c;});
+ // Rasterize slanted letters at native integer coordinates, retaining the
+ // clean block cuts and holes even at small Minecraft GUI scales.
+ let pos=0,visible=chars.filter(ch=>ch!==' ').length,letter=0;
+ glyphsFor.forEach((g,i)=>{
+  const start=x0+pos*u,group=split&&letter>=Math.ceil(visible/2)?1:0;
+  function paint(c){
+   if(!g.rows){c.save();c.translate(Math.round(start+shear/2),y0);c.transform(1,0,-.125,1,0,0);c.font='900 '+faceH+'px sans-serif';c.textBaseline='top';c.fillText(g.ch,0,0,widths[i]*u);c.restore();return;}
+   for(let py=0;py<faceH;py++){
+    const row=g.rows[Math.min(g.rows.length-1,Math.floor(py*g.rows.length/faceH))];
+    const offset=shear/2-py*shear/Math.max(1,faceH-1);
+    for(let x=0;x<row.length;){
+     if(row[x]!=='1'){x++;continue;}
+     let end=x+1;while(end<row.length&&row[end]==='1')end++;
+     const left=Math.round(start+x*u+offset),right=Math.round(start+end*u+offset);
+     c.fillRect(left,y0+py,Math.max(1,right-left),1);x=end;
+    }
+   }
+  }
+  paint(full);if(split)paint(partCtx[group]);if(g.ch!==' ')letter++;pos+=widths[i]+gap;
+ });
+ const tint=(mask,fill)=>{const a=canvas(),c=a.getContext('2d');c.drawImage(mask,0,0);c.globalCompositeOperation='source-in';c.fillStyle=fill;c.fillRect(0,0,W,H);return a;};
+ const outline=Math.max(1,Math.min(3,Math.round(u*.16)));
+ const black=tint(whole,'#101210');
+ const cast=tint(whole,mix(depthColor,'#000000',.43));
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ // Fill the whole extruded volume with a dark contour before its colored sides.
+ for(let j=dep;j>=0;j--)ctx.drawImage(black,Math.round(dx*j/dep),j);
+ for(let y=-outline;y<=outline;y++)for(let x=-outline;x<=outline;x++)if(x*x+y*y<=outline*outline+1){ctx.drawImage(black,x,y);ctx.drawImage(black,dx+x,dep+y);}
+ ctx.drawImage(cast,dx,dep);
+ const shaded=Array.from({length:7},(_,i)=>tint(whole,mix(depthColor,'#000000',.10+.32*i/6)));
+ for(let j=dep-1;j>=0;j--)ctx.drawImage(shaded[Math.min(6,Math.round(j*6/dep))],Math.round(dx*j/dep),j);
+ // A thin dark rim separates the flat letter faces from the 3D side.
+ for(let y=-outline;y<=outline;y++)for(let x=-outline;x<=outline;x++)if(x*x+y*y<=outline*outline+1)ctx.drawImage(black,x,y);
+ for(let i=0;i<parts.length;i++){
+  const col=i===0?face:face2,mask=parts[i],art=canvas(),a=art.getContext('2d');
+  const grad=a.createLinearGradient(0,y0,0,y0+faceH);
+  grad.addColorStop(0,mix(col,'#ffffff',.45));grad.addColorStop(.09,mix(col,'#ffffff',.22));grad.addColorStop(.48,col);grad.addColorStop(.76,mix(col,'#000000',.14));grad.addColorStop(1,mix(col,'#000000',.37));
+  a.fillStyle=grad;a.fillRect(0,0,W,H);a.globalCompositeOperation='destination-in';a.drawImage(mask,0,0);a.globalCompositeOperation='source-over';
+  const bevel=Math.max(1,Math.min(3,Math.round(u*.16)));
+  function edge(x,y,col){let e=canvas(),c=e.getContext('2d');c.drawImage(mask,0,0);c.globalCompositeOperation='destination-out';c.drawImage(mask,x,y);c.globalCompositeOperation='source-in';c.fillStyle=col;c.fillRect(0,0,W,H);a.drawImage(e,0,0);}
+  edge(0,bevel,mix(col,'#ffffff',.54));edge(bevel,0,mix(col,'#ffffff',.18));edge(0,-bevel,mix(col,'#000000',.48));
+  ctx.drawImage(art,0,0);
+ }
+ ctx.restore();
 }
