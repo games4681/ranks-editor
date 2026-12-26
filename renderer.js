@@ -7,7 +7,7 @@ function rankVisualText(value){
  return runs.reverse().flatMap(run=>/[א-ת]/.test(run)?[...run].reverse():[...run]);
 }
 // Eight independent pixel-art silhouettes. All coordinates are native texture pixels.
-function render(c,r,t=0){
+function render(c,r,t=0,omitIcon=false){
  if(r.ico!=='none'&&(r.ico==='custom'?!r.custom:!Object.hasOwn(sprites,r.ico)))r={...r,ico:'none'};
  const has=k=>Array.isArray(r.anim)?r.anim.includes(k):r.anim===k;
  const s=r.style==='slantdark'?'slantgloss':r.style, auto={ribbon:[2,1,1,0],bubble:[1,2,1,1],ornate:[2,1,1,1],metal:[1,2,1,1],medal:[2,2,1,1],arcade:[2,2,1,1],jewel:[2,2,1,1],scroll:[2,2,1,1],slantdark:[2,1,1,1],slantgloss:[2,1,1,1],energy:[2,2,1,1],royalglass:[2,3,1,1],crystalcrown:[2,1,1,0]};
@@ -65,9 +65,10 @@ function render(c,r,t=0){
  if(has('shine')||has('pulse')){x.save();x.globalCompositeOperation='source-atop';if(has('shine')){let q=L-20+t*(W+40);P([[q,0],[q+5,0],[q+25,32],[q+20,32]],'#ffffff66')}if(has('pulse')) R(L,0,W,32,`rgba(255,255,255,${.1*(1+Math.sin(t*6.283))})`);x.restore()}
  if(r.ico!=='none'){
   if(s==='energy'){cut(2,4,28,24,3,black);R(4,7,24,18,edge);R(7,10,15,12,'#211b24');R(23,5,4,22,trim);R(25,8,2,16,black)}else if(s==='slantdark'||s==='slantgloss'){cut(1,4,30,24,2,black);cut(3,6,26,20,1,edge);cut(5,8,22,16,1,g)}else if(s==='bubble'||s==='medal'){circle(1,1,30,black);circle(3,3,26,edge);circle(5,5,22,g);if(s==='bubble')for(let u of [4,26])for(let v of [5,26])spark(u,v);else{rail(10,1,12,b);rail(10,28,12,b)}}
+  else if(s==='crystalcrown'){R(2,8,27,24,black);R(4,10,23,20,g);R(5,11,21,1,white)}
   else if(s!=='ribbon'&&s!=='scroll'&&s!=='royalglass'){R(2,3,27,26,black);R(4,5,23,22,g);R(5,6,21,1,white);if(['metal','ornate','jewel'].includes(s))for(let u of [2,29])for(let v of [3,29])corner(u,v,u===29,v===29,s==='metal'?'#a6a0a6':b)}
   // Align the visible icon with the centre of its 32×32 compartment.
-  if(r.ico==='custom'&&r.custom)drawCustomRankIcon(x,r.custom,L/2,H/2);else drawIcon(x,r.ico,L/2,H/2);
+  if(!omitIcon){const cy=s==='crystalcrown'?20:H/2;if(r.ico==='custom'&&r.custom)drawCustomRankIcon(x,r.custom,L/2,cy);else drawIcon(x,r.ico,L/2,cy);}
  }
  let px=L+Math.floor((W-tw)/2),py=s==='crystalcrown'?17:Math.floor((H-7*sy)/2),pixels=[];
  letters.forEach((g,i)=>{let offset=has('move')?Math.round(2*Math.sin(2*Math.PI*(t-(/[א-ת]/.test(r.name)?letters.length-1-i:i)/6))):0;g.forEach((line,j)=>[...line].forEach((v,k)=>{if(v==='1')pixels.push([px+k*sx,py+j*sy+offset,j])}));px+=g[0].length*sx+spacing*2});
@@ -128,4 +129,96 @@ function drawCustomRankIcon(x,image,cx,cy){
  }
  const {c,l,t,w,h}=icon;
  if(w>0&&h>0)x.drawImage(c,l,t,w,h,Math.round(cx-w/2),Math.round(cy-h/2),w,h);
+}
+
+
+// Minecraft bitmap fonts scale a texture's height to scale_ratio. Build an
+// integer game-pixel grid first for the icon; scale the surrounding artwork
+// at higher resolution, so the text/frame keep their detail.
+function rankCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').imageSmoothingEnabled=false;return c}
+function rankInkBounds(c){
+ const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+ let l=c.width,t=c.height,r=-1,b=-1;
+ for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]){
+  l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+ }
+ return r<0?null:{l,t,w:r-l+1,h:b-t+1};
+}
+function rankIconGameSize(n,h,parity=h%2){
+ // Prefer a size with the same parity as the compartment, for equal
+ // left/right and top/bottom padding at the native game pixel scale.
+ const ideal=n*h/32;
+ let size=parity?2*Math.round((ideal-1)/2)+1:2*Math.round(ideal/2);
+ return Math.max(1,Math.min(h,Math.max(parity?1:2,size)));
+}
+const rankGameIconCache=new Map(), customGameIconCache=new WeakMap();
+function rankGameIcon(r,h,H=h){
+ const crown=r.style==='crystalcrown';
+ // The crown ornaments reach above the text plaque. Centre the left
+ // panel on the plaque, not on the tall decorative crown.
+ const gameY=crown?Math.round(h*1.25)/2:h/2;
+ let cache=rankGameIconCache,key=r.ico+':'+h+':'+H+':'+crown;
+ if(r.ico==='custom'){
+  if(!r.custom)return null;
+  cache=customGameIconCache.get(r.custom);
+  if(!cache){cache=new Map();customGameIconCache.set(r.custom,cache)}
+  key=h+':'+H+':'+crown;
+ }
+ if(cache.has(key))return cache.get(key);
+ const icon=rankCanvas(32,32),ctx=icon.getContext('2d');
+ if(r.ico==='custom')drawCustomRankIcon(ctx,r.custom,16,16);
+ else drawIcon(ctx,r.ico,16,16);
+ const box=rankInkBounds(icon);
+ if(!box){cache.set(key,null);return null}
+ const ratio=crown?.9:1;
+ const sw=Math.max(1,Math.round(rankIconGameSize(box.w*ratio,h)*H/h)),
+       sh=Math.max(1,Math.round(rankIconGameSize(box.h*ratio,h,Math.round(gameY*2)%2)*H/h));
+ // Preserve the original pixel artwork at higher GUI scales. Snap its
+ // target extents to the logical game grid, then rasterize at the actual
+ // texture resolution rather than destroying details at height 12.
+ const reduced=rankCanvas(sw,sh),rx=reduced.getContext('2d');
+ rx.drawImage(icon,box.l,box.t,box.w,box.h,0,0,sw,sh);
+ let visible=rankInkBounds(reduced);
+ if(!visible){
+  // Extremely small requested heights cannot show the full sprite.
+  // Keep a visible colour rather than returning an empty texture.
+  const data=ctx.getImageData(0,0,32,32).data;
+  for(let i=0;i<data.length;i+=4)if(data[i+3]&&(data[i]!==23||data[i+1]!==18||data[i+2]!==26)){
+   rx.fillStyle=`rgba(${data[i]},${data[i+1]},${data[i+2]},${data[i+3]/255})`;rx.fillRect(0,0,1,1);break;
+  }
+  visible=rankInkBounds(reduced);
+ }
+ if(!visible){cache.set(key,null);return null}
+ const centered=rankCanvas(H,H),nx=centered.getContext('2d');
+ // Also correct any edge lost during rasterization, using actual ink.
+ nx.drawImage(reduced,visible.l,visible.t,visible.w,visible.h,
+  Math.floor((H-visible.w)/2),Math.max(0,Math.min(H-visible.h,Math.floor(gameY*H/h-visible.h/2))),visible.w,visible.h);
+ // Bound the cache during repeated edits of height/size.
+ if(cache.size>=160)cache.delete(cache.keys().next().value);
+ cache.set(key,centered);return centered;
+}
+let rankGameScratch=null;
+function renderGameRank(c,r,t=0){
+ const h=Math.max(1,Math.min(64,Math.round(Number(r.height)||12)));
+ const hasIcon=r.ico==='custom'?!!r.custom:r.ico!=='none'&&Object.hasOwn(sprites,r.ico);
+ if(!rankGameScratch)rankGameScratch=rankCanvas(1,1);
+ const src=rankGameScratch;
+ render(src,r,t,true);
+ // Use integer multiples of the requested Minecraft glyph dimensions
+ // wherever possible; never exceed the 256x256 font-texture limit.
+ const logicalWidth=Math.max(1,Math.round(src.width*h/32));
+ const factor=Math.min(8,Math.floor(256/Math.max(logicalWidth,h)));
+ let w,H;
+ if(factor>=1){w=logicalWidth*factor;H=h*factor}
+ else{w=256;H=Math.max(1,Math.round(h*w/logicalWidth))}
+ c.width=w;c.height=H;
+ const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+ if(hasIcon&&w>H){
+  // The panel is exactly square in the exported image, with a pixel-grid
+  // boundary between it and the rest of the rank.
+  x.drawImage(src,0,0,32,32,0,0,H,H);
+  x.drawImage(src,32,0,src.width-32,32,H,0,w-H,H);
+  const icon=rankGameIcon(r,h,H);
+  if(icon)x.drawImage(icon,0,0);
+ }else{x.drawImage(src,0,0,w,H)}
 }
